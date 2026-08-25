@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { BugTicket } from "@/components/game/BugTicket";
+import { OrderedStepList } from "@/components/game/OrderedStepList";
 import { ProfessionReveal } from "@/components/game/ProfessionReveal";
 import { SobachkinSays } from "@/components/game/SpeechBubble";
 import {
@@ -154,11 +156,23 @@ export function AutomationChapter() {
   const [manualNote, setManualNote] = useState<string | null>(null);
 
   function handleManualEvent(e: BookingEvent) {
+    // Unselecting in the app un-ticks the checklist: it mirrors the app, it
+    // doesn't score the player.
+    if (e.type === "clear") {
+      setManualChecks([true, false, false, false, false]);
+      setManualNote(null);
+    }
     if (e.type === "select") {
-      if (e.field === "dog" && e.value === "Lola")
-        setManualChecks((c) => [c[0], true, c[2], c[3], c[4]]);
-      if (e.field === "day" && isSaturday(Number(e.value)))
-        setManualChecks((c) => [c[0], c[1], true, c[3], c[4]]);
+      if (e.field === "dog")
+        setManualChecks((c) => [c[0], e.value === "Lola", c[2], c[3], c[4]]);
+      if (e.field === "day")
+        setManualChecks((c) => [
+          c[0],
+          c[1],
+          e.value !== null && isSaturday(Number(e.value)),
+          c[3],
+          c[4],
+        ]);
     }
     if (e.type === "book") {
       if (
@@ -300,6 +314,7 @@ export function AutomationChapter() {
           accidentally breaks it again next Tuesday. First — test the fix by
           hand one more time, exactly like Anna would.
         </SobachkinSays>
+        <BugTicket variant="compact" />
         <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
           <div className="h-fit rounded-2xl bg-white p-5 shadow-card">
             <h3 className="text-sm font-bold text-ink">Manual check</h3>
@@ -328,12 +343,17 @@ export function AutomationChapter() {
               </p>
             )}
           </div>
-          <BookingApp
-            device="mobile"
-            design={improvedDesign}
-            bugActive={false}
-            onEvent={handleManualEvent}
-          />
+          <div className="flex flex-col gap-2">
+            <BookingApp
+              device="mobile"
+              design={improvedDesign}
+              bugActive={false}
+              onEvent={handleManualEvent}
+            />
+            <p className="text-center text-[11px] text-ink-soft">
+              Tap a selected option again to unselect it, or use “↺ Clear form”.
+            </p>
+          </div>
         </div>
         {manualDone && (
           <div className="flex flex-col gap-4">
@@ -463,38 +483,49 @@ export function AutomationChapter() {
                 No steps yet. Where does every test start?
               </p>
             ) : (
-              <ol className="mt-2 flex flex-col gap-1.5">
-                {blocks.map((id, i) => {
-                  const b = BLOCKS.find((x) => x.id === id)!;
-                  const st = runState?.stepStates[i];
-                  return (
-                    <li key={`${id}-${i}`} className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={runState?.running}
-                        onClick={() => {
-                          setBlocks((s) => s.filter((_, j) => j !== i));
-                          setRunState(null);
-                        }}
-                        className={`flex-1 rounded-lg border-2 bg-white px-3 py-2 text-left text-xs font-medium ${CATEGORY_COLORS[b.category]} ${runState?.running ? "" : "hover:bg-surface"}`}
-                        title="Remove step"
-                      >
-                        <span className="mr-1 text-ink-soft">{i + 1}.</span>
-                        {b.label}
-                      </button>
-                      <span className="w-5 text-center" aria-hidden>
-                        {st === "pass" && <span className="text-role-qa">✓</span>}
-                        {st === "fail" && <span className="text-role-design">✗</span>}
-                        {st === "running" && (
+              <div className="mt-2">
+                <OrderedStepList
+                  disabled={runState?.running}
+                  numberClass="text-ink-soft"
+                  rowClass="bg-white hover:bg-surface"
+                  steps={blocks.map((id, i) => {
+                    const b = BLOCKS.find((x) => x.id === id)!;
+                    const st = runState?.stepStates[i];
+                    return {
+                      id,
+                      label: b.label,
+                      className: CATEGORY_COLORS[b.category],
+                      status:
+                        st === "pass" ? (
+                          <span className="text-role-qa">✓</span>
+                        ) : st === "fail" ? (
+                          <span className="text-role-design">✗</span>
+                        ) : st === "running" ? (
                           <span className="inline-block animate-pulse text-role-automation">
                             ●
                           </span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
+                        ) : null,
+                    };
+                  })}
+                  onReorder={(from, to) => {
+                    setBlocks((s) => {
+                      const next = [...s];
+                      const [moved] = next.splice(from, 1);
+                      next.splice(to, 0, moved);
+                      return next;
+                    });
+                    setRunState(null);
+                  }}
+                  onRemove={(i) => {
+                    setBlocks((s) => s.filter((_, j) => j !== i));
+                    setRunState(null);
+                  }}
+                />
+                <p className="mt-2 text-[11px] text-ink-soft">
+                  Order matters — drag a step or use ↑ ↓ to move it. ✕ removes
+                  it.
+                </p>
+              </div>
             )}
             <div className="mt-4">
               <Button

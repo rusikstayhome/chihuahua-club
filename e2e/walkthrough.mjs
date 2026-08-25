@@ -62,26 +62,43 @@ try {
   await page.getByText("Technical Support", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Interesting", exact: true }).click();
   await page.getByText("What did you enjoy most?").waitFor();
+  await page.getByRole("button", { name: "Figuring out what really happened" }).click();
   await shot("05-support-reveal");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   // ---------- Chapter 2: QA ----------
-  log("qa: desktop Saturday works (no repro)");
+  log("qa: Anna's ticket is on screen");
   await page.getByText(/reproduce it ourselves/).waitFor();
+  await page.getByText("Ticket CHC-1042").waitFor();
+  await page.getByText("iPhone (Safari)").waitFor();
+  await page.getByText("Saturday, September 5", { exact: true }).first().waitFor();
+
+  log("qa: a selected option can be un-selected");
   await page.getByRole("button", { name: "Lola" }).click();
-  await page.getByRole("button", { name: "Full Grooming", exact: true }).click();
+  await page.getByRole("button", { name: "Nail Trim", exact: true }).click();
   await page.getByRole("button", { name: "Saturday, September 5", exact: true }).click();
   await page.getByRole("button", { name: "11:00 AM" }).click();
+  await page.getByRole("button", { name: "Nail Trim", exact: true }).click(); // tap again = clear
+  await page.getByRole("button", { name: "Book appointment", exact: true }).click();
+  await page.getByText("Please fill in every field before booking.").waitFor();
+
+  log("qa: desktop Saturday works (no repro)");
+  await page.getByRole("button", { name: "Full Grooming", exact: true }).click();
   await page.getByRole("button", { name: "Book appointment", exact: true }).click();
   await page.getByText("Booking confirmed ✓").waitFor();
   await page.getByText(/That’s not it/).waitFor();
 
+  log("qa: “Clear form” resets the whole scenario");
+  await page.getByRole("button", { name: "↺ Clear form" }).click();
+  await page.getByRole("button", { name: "Book appointment", exact: true }).click();
+  await page.getByText("Please fill in every field before booking.").waitFor();
+
   log("qa: hint check via Ask Sobachkin");
   await page.getByRole("button", { name: "Ask Sobachkin" }).click();
   await page.getByRole("button", { name: "Give me a hint" }).click();
-  await page.getByText("Start by copying what Anna did.").waitFor();
+  await page.getByText(/Start by copying what Anna did/).waitFor();
   await page.getByRole("button", { name: "Give me a hint" }).click();
-  await page.getByText("You already know her device").waitFor();
+  await page.getByText(/The ticket says which device she used/).waitFor();
   await page.getByRole("button", { name: "Close" }).click();
 
   log("qa: mobile Saturday reproduces the bug");
@@ -101,28 +118,47 @@ try {
 
   log("qa: bug report builder (wrong order first)");
   await page.getByRole("button", { name: "+ Selected Saturday" }).click();
-  await page.getByRole("button", { name: "+ Opened booking" }).click();
+  await page.getByRole("button", { name: "+ Opened booking on an iPhone" }).click();
   await page.getByRole("button", { name: "+ Pressed “Book appointment”" }).click();
   await page.getByRole("button", { name: "+ Selected Lola" }).click();
   await page.getByRole("button", { name: "+ Selected Grooming" }).click();
+  // a step can be taken back out and put in again
+  await page.getByRole("button", { name: "Remove step: Selected Lola" }).click();
+  await page.getByRole("button", { name: "+ Selected Lola" }).click();
   await page.getByRole("button", { name: "Booking confirmation should appear" }).click();
   await page.getByRole("button", { name: "Nothing happened", exact: true }).click();
   await page.getByText("Bug report preview").waitFor();
   await page.getByRole("button", { name: "File the bug report" }).click();
   await page.getByText(/Check the order/).waitFor();
 
-  log("qa: fix the order and file");
-  // remove all steps, re-add in correct order
-  for (const s of ["Selected Saturday", "Opened booking", "Pressed “Book appointment”", "Selected Lola", "Selected Grooming"]) {
-    await page.getByRole("listitem").filter({ hasText: s }).getByRole("button").first().click();
-  }
-  for (const s of ["+ Opened booking", "+ Selected Lola", "+ Selected Grooming", "+ Selected Saturday", "+ Pressed “Book appointment”"]) {
-    await page.getByRole("button", { name: s }).click();
-  }
+  log("qa: fix the order with the move buttons");
+  // [Saturday, Opened, Pressed, Grooming, Lola] -> [Opened, Lola, Grooming, Saturday, Pressed]
+  for (let i = 0; i < 3; i++)
+    await page.getByRole("button", { name: "Move step down: Selected Saturday" }).click();
+  for (let i = 0; i < 3; i++)
+    await page.getByRole("button", { name: "Move step up: Selected Lola" }).click();
+  for (let i = 0; i < 2; i++)
+    await page.getByRole("button", { name: "Move step down: Pressed “Book appointment”" }).click();
+  const orderedSteps = await page.getByRole("listitem").allInnerTexts();
+  const expectedOrder = ["Opened booking on an iPhone", "Selected Lola", "Selected Grooming", "Selected Saturday", "Pressed “Book appointment”"];
+  expectedOrder.forEach((label, i) => {
+    if (!orderedSteps[i]?.includes(label))
+      throw new Error(`Step ${i + 1} is “${orderedSteps[i]}”, expected “${label}”`);
+  });
   await shot("07-qa-report");
   await page.getByRole("button", { name: "File the bug report" }).click();
   await page.getByText("Quality Assurance (QA)").waitFor();
   await page.getByRole("button", { name: "Loved it" }).click();
+  // the "enjoyed" answer is stored, un-selectable, and survives a reload
+  const enjoyedQa = page.getByRole("button", { name: "The moment the bug appeared" });
+  await enjoyedQa.click();
+  await enjoyedQa.click(); // click again = unselect
+  if ((await enjoyedQa.getAttribute("title")) !== null)
+    throw new Error("“Enjoyed” answer stayed selected after clicking it again");
+  await enjoyedQa.click();
+  await page.reload();
+  if ((await page.getByRole("button", { name: "The moment the bug appeared" }).getAttribute("title")) === null)
+    throw new Error("“Enjoyed” answer did not survive a reload");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   // ---------- Chapter 3: Design ----------
@@ -196,6 +232,7 @@ try {
   await page.getByRole("button", { name: "11:00 AM" }).click();
   await page.getByRole("button", { name: "Book appointment", exact: true }).click();
   await page.getByText("Booking confirmed ✓").waitFor();
+  await shot("11b-automation-manual");
   await page.getByRole("button", { name: "…how often is that?" }).click();
   await page.getByText("manual checks. Every month.").waitFor();
   await shot("12-automation-math");
@@ -206,6 +243,17 @@ try {
   await page.getByRole("button", { name: "+ Open booking page" }).click();
   await page.getByRole("button", { name: "+ Click “Book appointment”" }).click();
   await page.getByRole("button", { name: "+ Error appears" }).click();
+
+  log("automation: steps can be dragged and nudged into another order");
+  const stepRows = page.getByRole("listitem");
+  await stepRows.filter({ hasText: "Error appears" }).dragTo(stepRows.first());
+  if (!(await stepRows.first().innerText()).includes("Error appears"))
+    throw new Error("Drag & drop did not reorder the test steps");
+  await page.getByRole("button", { name: "Move step down: Error appears" }).click();
+  await page.getByRole("button", { name: "Move step down: Error appears" }).click();
+  if (!(await stepRows.last().innerText()).includes("Error appears"))
+    throw new Error("Move down did not reorder the test steps");
+
   await page.getByRole("button", { name: "▶ Run automated test" }).click();
   await page.getByText(/The test failed/).waitFor({ timeout: 20000 });
   await page.getByRole("button", { name: "Clear" }).click();
@@ -234,6 +282,9 @@ try {
 
   log("reflection profile");
   await page.getByText("Sobachkin noticed a few things").waitFor();
+  await page.getByText("The bits you enjoyed most").waitFor();
+  await page.getByText("“Figuring out what really happened”").waitFor();
+  await page.getByText("“The moment the bug appeared”").waitFor();
   await page.getByText("You may want to explore next").waitFor();
   await page.getByText("You seemed comfortable exploring different possibilities").waitFor();
   await shot("16-reflection");

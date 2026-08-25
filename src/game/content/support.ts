@@ -105,10 +105,31 @@ export const supportMission = {
   ] as SupportAction[],
   successSummary: [
     { label: "Customer", value: "Anna" },
+    { label: "Dog", value: "Lola" },
     { label: "Device", value: "iPhone (Safari)" },
     { label: "Action", value: "Booking a grooming appointment" },
     { label: "Selected date", value: "Saturday, September 5" },
     { label: "Result", value: "“Book appointment” button does nothing" },
   ],
   successSobachkin: "Nice. We know enough to investigate.",
+};
+
+/**
+ * The ticket the support chapter hands over to everyone downstream.
+ * Shown wherever the player has to re-live Anna's exact scenario, so nobody
+ * has to remember what she picked three chapters ago.
+ */
+export const bugTicket = {
+  id: "CHC-1042",
+  title: "Booking button does nothing",
+  reporter: supportMission.customerName,
+  quote: supportMission.customerMessage,
+  facts: supportMission.successSummary,
+  /** the exact combination that reproduces it, in Anna's words */
+  scenario: {
+    dog: "Lola",
+    service: "Full Grooming",
+    date: "Saturday, September 5",
+    device: "iPhone (mobile view)",
+  },
 };

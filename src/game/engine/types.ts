@@ -76,6 +76,9 @@ export type AutomationState = {
 
 export type ReflectionAnswers = Partial<Record<ProfessionId, number>>;
 
+/** the "What did you enjoy most?" answer the player picked, per profession */
+export type EnjoyedAnswers = Partial<Record<ProfessionId, string>>;
+
 export type GameState = {
   started: boolean;
   currentChapter: ChapterId;
@@ -86,6 +89,7 @@ export type GameState = {
   coding: CodingState;
   automation: AutomationState;
   reflection: ReflectionAnswers;
+  enjoyed: EnjoyedAnswers;
   finished: boolean;
 };
 
@@ -131,5 +135,6 @@ export const initialGameState: GameState = {
     testPassed: false,
   },
   reflection: {},
+  enjoyed: {},
   finished: false,
 };

@@ -44,6 +44,8 @@ type GameActions = {
   automationTestPassed: () => void;
 
   reflect: (profession: ProfessionId, score: number) => void;
+  /** null clears the answer again */
+  reflectEnjoyed: (profession: ProfessionId, option: string | null) => void;
   finishGame: () => void;
   restart: () => void;
 };
@@ -160,6 +162,14 @@ export const useGame = create<GameStore>()(
 
       reflect: (profession, score) =>
         set((s) => ({ reflection: { ...s.reflection, [profession]: score } })),
+
+      reflectEnjoyed: (profession, option) =>
+        set((s) => {
+          const next = { ...s.enjoyed };
+          if (option === null) delete next[profession];
+          else next[profession] = option;
+          return { enjoyed: next };
+        }),
 
       finishGame: () => set({ finished: true }),
 

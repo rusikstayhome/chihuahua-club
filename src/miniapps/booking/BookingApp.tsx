@@ -51,7 +51,13 @@ export const emptyBooking: BookingValue = {
 export type BookOutcome = "confirmed" | "nothing" | "incomplete";
 
 export type BookingEvent =
-  | { type: "select"; field: "dog" | "service" | "day" | "time"; value: string }
+  /** value === null means the player cleared that choice */
+  | {
+      type: "select";
+      field: "dog" | "service" | "day" | "time";
+      value: string | null;
+    }
+  | { type: "clear" }
   | { type: "book"; outcome: BookOutcome; value: BookingValue };
 
 const DOGS = ["Lola"];
@@ -129,16 +135,27 @@ export function BookingApp({
   const v = controlled ? value! : inner;
   const isConfirmed = controlled ? !!confirmed : innerConfirmed;
 
+  /** Tapping the current choice again clears it — every choice is undoable. */
   function select(field: "dog" | "service" | "day" | "time", val: string) {
     if (controlled) return;
-    setInner((s) => ({
-      ...s,
-      [field]: field === "day" ? Number(val) : val,
-    }));
+    const parsed = field === "day" ? Number(val) : val;
+    const cleared = v[field] === parsed;
+    setInner((s) => ({ ...s, [field]: cleared ? null : parsed }));
     setInnerConfirmed(false);
     setNotice(null);
-    onEvent?.({ type: "select", field, value: val });
+    onEvent?.({ type: "select", field, value: cleared ? null : val });
   }
+
+  function clearAll() {
+    if (controlled) return;
+    setInner(emptyBooking);
+    setInnerConfirmed(false);
+    setNotice(null);
+    onEvent?.({ type: "clear" });
+  }
+
+  const hasSelection =
+    !!v.dog || !!v.service || v.day !== null || !!v.time || isConfirmed;
 
   function book() {
     if (controlled) return;
@@ -204,6 +221,22 @@ export function BookingApp({
           <span className="text-[11px] text-[#8a948c]">Book Grooming</span>
         </header>
 
+        {/* Undo bar: always reserved so nothing jumps when it appears. */}
+        {!controlled && (
+          <div
+            className={`-mt-2 mb-2 flex justify-end ${hasSelection ? "" : "invisible"}`}
+          >
+            <button
+              type="button"
+              tabIndex={hasSelection ? undefined : -1}
+              onClick={clearAll}
+              className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#4C9A5F] transition-colors hover:bg-[#EDF6EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C9A5F]"
+            >
+              ↺ Clear form
+            </button>
+          </div>
+        )}
+
         {design.buttonPosition === "top" && bookButton}
 
         {/* Dog */}
@@ -215,6 +248,7 @@ export function BookingApp({
                 key={d}
                 type="button"
                 aria-pressed={v.dog === d}
+                title={v.dog === d ? "Tap again to unselect" : undefined}
                 onClick={() => select("dog", d)}
                 className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${v.dog === d ? "border-[#4C9A5F] bg-[#EDF6EF] font-semibold text-[#2F3B32]" : "border-[#DDE2DD] text-[#5c675f]"}`}
               >
@@ -233,6 +267,7 @@ export function BookingApp({
                 key={s}
                 type="button"
                 aria-pressed={v.service === s}
+                title={v.service === s ? "Tap again to unselect" : undefined}
                 onClick={() => select("service", s)}
                 className={`rounded-lg border px-3 py-1.5 text-xs ${v.service === s ? "border-[#4C9A5F] bg-[#EDF6EF] font-semibold text-[#2F3B32]" : "border-[#DDE2DD] text-[#5c675f]"}`}
               >
@@ -280,6 +315,7 @@ export function BookingApp({
                   disabled={unavailable && design.distinguishDateStates}
                   aria-pressed={selected}
                   aria-label={`${dayLabel(day)}${unavailable ? " (unavailable)" : ""}`}
+                  title={selected ? "Tap again to unselect" : undefined}
                   onClick={() => {
                     if (unavailable) {
                       setNotice("That day is fully booked.");
@@ -305,6 +341,7 @@ export function BookingApp({
                 key={t}
                 type="button"
                 aria-pressed={v.time === t}
+                title={v.time === t ? "Tap again to unselect" : undefined}
                 onClick={() => select("time", t)}
                 className={`rounded-lg border px-2.5 py-1 text-xs ${v.time === t ? "border-[#4C9A5F] bg-[#EDF6EF] font-semibold text-[#2F3B32]" : "border-[#DDE2DD] text-[#5c675f]"}`}
               >

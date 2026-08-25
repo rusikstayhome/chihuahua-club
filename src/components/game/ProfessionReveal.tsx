@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { SobachkinSays } from "@/components/game/SpeechBubble";
 import { professions } from "@/game/content/professions";
@@ -27,8 +26,11 @@ export function ProfessionReveal({
 }) {
   const p = professions[professionId];
   const reflect = useGame((s) => s.reflect);
+  const reflectEnjoyed = useGame((s) => s.reflectEnjoyed);
   const savedScore = useGame((s) => s.reflection[professionId]);
-  const [enjoyed, setEnjoyed] = useState<string | null>(null);
+  // Kept in the store, not in local state: it shows up again in the end-of-day
+  // summary, and it survives a reload.
+  const enjoyed = useGame((s) => s.enjoyed[professionId]) ?? null;
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
@@ -72,7 +74,8 @@ export function ProfessionReveal({
                   key={o}
                   variant={enjoyed === o ? "primary" : "secondary"}
                   size="sm"
-                  onClick={() => setEnjoyed(o)}
+                  title={enjoyed === o ? "Click again to unselect" : undefined}
+                  onClick={() => reflectEnjoyed(professionId, enjoyed === o ? null : o)}
                 >
                   {o}
                 </Button>

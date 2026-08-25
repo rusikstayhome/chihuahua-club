@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Sobachkin } from "@/components/sobachkin/Sobachkin";
 import { SobachkinSays } from "@/components/game/SpeechBubble";
+import { professions } from "@/game/content/professions";
 import { useGame } from "@/game/engine/store";
 import { ProfessionId, ReflectionAnswers } from "@/game/engine/types";
 
@@ -109,13 +110,18 @@ function Paws({ count, max = 3 }: { count: number; max?: number }) {
 
 export function ReflectionChapter() {
   const router = useRouter();
-  const { reflection, finishGame, restart } = useGame();
+  const { reflection, enjoyed, finishGame, restart } = useGame();
   const [confirmRestart, setConfirmRestart] = useState(false);
 
   const liked = (Object.entries(reflection) as [ProfessionId, number][])
     .filter(([, score]) => score >= 2)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
+
+  // In chapter order, so the day reads back in the order it happened.
+  const enjoyedMoments = (
+    Object.keys(professions) as ProfessionId[]
+  ).flatMap((id) => (enjoyed[id] ? [{ id, answer: enjoyed[id]! }] : []));
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 pb-10">
@@ -147,6 +153,27 @@ export function ReflectionChapter() {
           interesting today.
         </p>
       </div>
+
+      {enjoyedMoments.length > 0 && (
+        <div className="rounded-2xl bg-white p-6 shadow-card">
+          <h2 className="font-bold text-ink">The bits you enjoyed most</h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {enjoyedMoments.map(({ id, answer }) => (
+              <li key={id} className="flex flex-col gap-0.5">
+                <span
+                  className={`text-[11px] font-semibold uppercase tracking-wide ${professions[id].accentClass}`}
+                >
+                  {professions[id].name}
+                </span>
+                <span className="text-sm text-ink">“{answer}”</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs text-ink-soft">
+            Your own words, from the end of each chapter.
+          </p>
+        </div>
+      )}
 
       {liked.length > 0 && (
         <div className="rounded-2xl bg-white p-6 shadow-card">

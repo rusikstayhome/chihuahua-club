@@ -27,12 +27,12 @@ export const hintPacks: Record<Exclude<ChapterId, "intro">, HintPack> = {
   },
   qa: {
     objective:
-      "You’re trying to reproduce Anna’s problem yourself in our booking app. Change things — device view, dates, fields — until you see the bug with your own eyes.",
+      "You’re trying to reproduce Anna’s problem yourself in our booking app. Everything she told you is in the ticket next to the app — change things until you see the bug with your own eyes.",
     reassure:
-      "Reproducing a bug just means making it happen on purpose. Fill in the booking form in different ways and press “Book appointment”. Nothing can break for real — this is a sandbox.",
+      "Reproducing a bug just means making it happen on purpose. Fill in the booking form in different ways and press “Book appointment”. Nothing can break for real — this is a sandbox, and any choice can be tapped again to undo it.",
     hints: [
-      "Start by copying what Anna did.",
-      "You already know her device and selected date.",
+      "Start by copying what Anna did — her ticket is right there next to the app.",
+      "The ticket says which device she used and which date she picked.",
       "Try Saturday in mobile view.",
     ],
     solution:
