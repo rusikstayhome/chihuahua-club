@@ -9,6 +9,8 @@ owners), guided by Sobachkin — Senior Product Chihuahua.
 > does the game explain: *“What you just did is part of the work of a QA
 > Engineer.”*
 
+**[Live demo](https://chihuahua-club.vercel.app/)** · [Architecture](#project-structure) · [End-to-end walkthrough](#end-to-end-test)
+
 ## The story
 
 A customer, Anna, can't book a grooming appointment for her Chihuahua, Lola.
@@ -46,11 +48,11 @@ Next.js (App Router) · TypeScript · React · Tailwind CSS · Zustand (with
 ## Running it
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:3000
 ```
 
-Other scripts: `npm run build`, `npm run typecheck`, `npm run lint`.
+Other scripts: `npm run build`, `npm run typecheck`. Node.js 22 is used in CI.
 
 ### End-to-end test
 
@@ -60,6 +62,7 @@ in the wrong order, a failing design check, broken code, a failing automated
 test) — and saves screenshots to `e2e/shots/`.
 
 ```bash
+npx playwright install chromium
 npm run build && npm run start   # in one terminal (serves :3000)
 npm run e2e                      # in another
 ```
@@ -84,3 +87,12 @@ src/
 
 Content is data-driven (see `src/game/content/`) so future missions can be
 added without rewriting the engine.
+
+## Engineering decisions and limitations
+
+- A deterministic game engine makes feedback reproducible and allows the educational scenarios to be tested without API keys or network calls.
+- Shared booking sandbox components allow QA, design, coding and automation chapters to work on the same fictional product.
+- Typed state and data-driven dialogue keep content separate from interaction logic.
+- The walkthrough covers the happy path, incorrect choices, order changes, form resets and persistence across reloads. CI runs type checking, production build and the walkthrough; screenshots are uploaded as artifacts.
+- Browser-local progress is device-specific and can be lost if local storage is cleared. The simulated QA automation is educational, not a general test runner. This is a prototype, not a production booking platform or an LLM application.
+- Implementation was assisted by Claude Code; the repository documents the delivered behavior rather than claiming independent manual implementation.
